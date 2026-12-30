@@ -10,6 +10,9 @@ export default function useTheme(reportError: (message: string) => void) {
     const initial = document.documentElement.dataset.themePreference;
     return isPreference(initial) ? initial : 'system';
   });
+  const [resolved, setResolved] = useState<'light' | 'dark'>(() =>
+    document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+  );
   useEffect(() => {
     try {
       const saved = localStorage.getItem('daymark-theme');
@@ -26,6 +29,7 @@ export default function useTheme(reportError: (message: string) => void) {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
       const theme = preference === 'system' ? media.matches ? 'dark' : 'light' : preference;
+      setResolved(theme);
       document.documentElement.dataset.theme = theme;
       document.documentElement.dataset.themePreference = preference;
       document.documentElement.style.colorScheme = theme;
@@ -40,5 +44,5 @@ export default function useTheme(reportError: (message: string) => void) {
     try { localStorage.setItem('daymark-theme', value); }
     catch (error) { reportError(`Appearance changed for this session, but could not be saved: ${reason(error)}`); }
   }
-  return { preference, choose };
+  return { resolved, toggle: () => choose(resolved === 'dark' ? 'light' : 'dark') };
 }
