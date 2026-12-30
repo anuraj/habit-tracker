@@ -127,6 +127,7 @@
 :root[data-theme="dark"] .weekday-chart>div {background:#2b3f2a;color:#daebc2}
 :root[data-theme="dark"] .week-navigation button {background:#2f4331;color:#d7ecc3}
 :root[data-theme="dark"] .trend-bars strong {color:#d7ecc3}
+:root[data-theme="dark"] .footer-heart {color:#f1958e}
 
 @media(max-width:700px) {
   .topbar>span {display:none}
