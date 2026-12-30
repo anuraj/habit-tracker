@@ -9,6 +9,7 @@ import HabitCard from './HabitCard';
 import HabitEditor from './HabitEditor';
 import Insights from './Insights';
 import useTheme from './useTheme';
+import Walkthrough from './Walkthrough';
 
 type InstallEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> };
 type InstallationNavigator = Navigator & {
@@ -239,7 +240,7 @@ export default function App() {
       </div>
     </aside>
     <main>
-      <header className="topbar"><span><span className="tiny-leaf"><Leaf size={14} /></span> YOUR PERSONAL GROWTH SPACE</span><div className="topbar-actions"><div className={`connection ${online ? '' : 'offline'}`}>{online ? <Wifi size={15} /> : <WifiOff size={15} />}{online ? offlineReady ? 'Offline ready' : 'Local-first' : 'You’re offline'}</div><label className="theme-control">{theme.preference === 'light' ? <Sun size={15} /> : <Moon size={15} />}<span className="sr-only">Appearance</span><select aria-label="Appearance" value={theme.preference} onChange={event => {
+      <header className="topbar"><span><span className="tiny-leaf"><Leaf size={14} /></span> YOUR PERSONAL GROWTH SPACE</span><div className="topbar-actions"><div className={`connection ${online ? '' : 'offline'}`}>{online ? <Wifi size={15} /> : <WifiOff size={15} />}{online ? offlineReady ? 'Offline ready' : 'Local-first' : 'You’re offline'}</div><Walkthrough ready={!loading} busy={busy} onError={setError} /><label className="theme-control">{theme.preference === 'light' ? <Sun size={15} /> : <Moon size={15} />}<span className="sr-only">Appearance</span><select aria-label="Appearance" value={theme.preference} onChange={event => {
         const value = event.target.value;
         if (value === 'system' || value === 'light' || value === 'dark') theme.choose(value);
       }}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div></header>

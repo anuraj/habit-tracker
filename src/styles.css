@@ -683,6 +683,10 @@ footer {
 .footer-credits a {color:var(--green);font-weight:600}
 .footer-credits a:hover {text-decoration:underline}
 .footer-heart {color:#b54845}
+.walkthrough-trigger {display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--green);font-size:11px}
+.walkthrough-progress {font-size:11px;color:var(--muted);letter-spacing:.6px;margin-bottom:8px}
+.walkthrough-icon {width:52px;height:52px;margin-bottom:18px}
+.walkthrough-description {font-size:14px;color:var(--muted);line-height:1.8;margin-bottom:18px}
 .message {
   display:flex;
   justify-content:space-between;

@@ -22,6 +22,8 @@ and IndexedDB. No accounts, backend, analytics, or external runtime requests.
 - Persistent device-local data and a precached offline app shell.
 - Installable PWA, offline status, and an explicit prompt when an update is ready.
 - A bottom-right floating **+** button for creating habits from any view.
+- A five-step first-use walkthrough. Use **Guide** in the top bar to replay it
+  anytime; skipping, closing, or finishing saves the preference on this device.
 - System, Light, and Dark appearance settings, saved on this device and applied
   before the app renders. System mode follows OS appearance changes.
 - Opt-in daily reminders at local times, **only while the app is open**.
