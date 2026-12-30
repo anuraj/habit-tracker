@@ -6,6 +6,7 @@ and IndexedDB. No accounts, backend, analytics, or external runtime requests.
 ## Features
 
 - Create, edit, and permanently delete habits with categories and colors.
+  Deletion requires confirmation inside the app.
 - Schedule habits daily, on specific weekdays, or for a target number of days
   per Monday–Sunday week.
 - Track quantity goals with a target and unit (glasses, minutes, pages, etc.),
