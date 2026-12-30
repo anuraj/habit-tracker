@@ -1223,6 +1223,7 @@ dialog {
   transition:none!important;
   scroll-behavior:auto!important
 }
+}
 
 .brand-caption,.nav-item,.sidebar-note p,.sidebar-note>span,.local-note,
 .topbar>span,.connection,.eyebrow,.summary-card p,.summary-card h2 span,
@@ -1243,6 +1244,21 @@ label>span,input::placeholder,footer {
 .heatmap button {min-height:34px}
 .check-button {width:32px;height:32px}
 .mobile-install {display:none}
+.qr-card {
+  display:flex;
+  align-items:center;
+  gap:24px;
+  padding:22px;
+  margin-top:24px;
+  background:white;
+  border:1px solid var(--border);
+  border-radius:12px;
+}
+.qr-card>svg {flex-shrink:0}
+.qr-card h3 {font-size:15px;font-weight:550}
+.qr-card p {font-size:12px;color:var(--muted);margin:8px 0}
+.qr-card a {font-size:12px;color:var(--green);text-decoration:underline;overflow-wrap:anywhere}
+.qr-card small {display:block;font-size:11px;color:var(--muted);margin-top:12px}
 @media(max-width:700px) {
   .mobile-install {
     display:inline-flex;
@@ -1257,7 +1273,6 @@ label>span,input::placeholder,footer {
   .reminder-banner p,.habit-info p {font-size:11px}
   .category {font-size:9px}
   .summary-card small,footer {font-size:9px}
-}
-
+  .qr-card {flex-direction:column;gap:12px;text-align:center;padding:20px}
 }
 

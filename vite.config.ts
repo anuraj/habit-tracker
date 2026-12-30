@@ -16,6 +16,10 @@ export default defineConfig({
         start_url: '/habit-tracker/',
         scope: '/habit-tracker/',
         display: 'standalone',
+        related_applications: [
+          { platform: 'webapp', url: 'https://anuraj.github.io/habit-tracker/manifest.webmanifest', id: 'https://anuraj.github.io/habit-tracker/' },
+        ],
+        prefer_related_applications: false,
         theme_color: '#245c45',
         background_color: '#f7f8f2',
         icons: [

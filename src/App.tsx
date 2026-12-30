@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowDownToLine, ArrowRight, Bell, Check, CheckCheck, ChevronRight, Flame, Flower2, Leaf, MoreHorizontal, Plus, Sprout, Target, Trash2, Trophy, Wifi, WifiOff, X } from 'lucide-react';
 import { registerSW } from 'virtual:pwa-register';
+import { QRCodeSVG } from 'qrcode.react';
 import { displayDate, localDate, shiftDate, streaks } from './dates';
 import { claimReminder, deleteHabit, loadHabits, saveHabit, toggleCompletion, type Habit } from './storage';
 import { reminderDue } from './reminders';
 
 type InstallEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> };
+type InstallationNavigator = Navigator & {
+  standalone?: boolean;
+  getInstalledRelatedApps?: () => Promise<{ platform: string; id?: string; url?: string }[]>;
+};
+const siteUrl = 'https://anuraj.github.io/habit-tracker/';
+const manifestUrl = `${siteUrl}manifest.webmanifest`;
+const runningInstalled = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as InstallationNavigator).standalone === true;
 const colors = ['sage', 'peach', 'blue', 'lavender'];
 const categories = ['Wellness', 'Movement', 'Learning', 'Mindfulness', 'Personal'];
 const suggestions = [
@@ -28,6 +36,9 @@ export default function App() {
   const [offlineReady, setOfflineReady] = useState(false);
   const [update, setUpdate] = useState<(() => Promise<void>) | null>(null);
   const [install, setInstall] = useState<InstallEvent | null>(null);
+  const [appInstalled, setAppInstalled] = useState(runningInstalled);
+  const [installationChecked, setInstallationChecked] = useState(false);
+  const installedThisSession = useRef(false);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<Habit | null>(null);
   const [remindersEnabled, setRemindersEnabled] = useState(false);
@@ -54,8 +65,18 @@ export default function App() {
       onRegisterError: error => setError(`Offline setup failed: ${errorMessage(error)}`),
     });
     const handleOnline = () => setOnline(navigator.onLine);
-    const handleInstall = (event: Event) => { event.preventDefault(); setInstall(event as InstallEvent); };
-    const installed = () => { setInstall(null); setNotice('Daymark is installed. Make yourself at home.'); };
+    const handleInstall = (event: Event) => {
+      event.preventDefault();
+      installedThisSession.current = false;
+      setAppInstalled(false);
+      setInstall(event as InstallEvent);
+    };
+    const installed = () => {
+      installedThisSession.current = true;
+      setAppInstalled(true);
+      setInstall(null);
+      setNotice('Daymark is installed. Make yourself at home.');
+    };
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
         setToday(localDate());
@@ -76,6 +97,39 @@ export default function App() {
       window.removeEventListener('beforeinstallprompt', handleInstall);
       window.removeEventListener('appinstalled', installed);
       document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const standalone = window.matchMedia('(display-mode: standalone)');
+    async function checkInstallation() {
+      if (runningInstalled() || installedThisSession.current) {
+        if (active) { setAppInstalled(true); setInstallationChecked(true); }
+        return;
+      }
+      const installationNavigator = navigator as InstallationNavigator;
+      if (installationNavigator.getInstalledRelatedApps && window.self === window.top) {
+        try {
+          const apps = await installationNavigator.getInstalledRelatedApps();
+          if (active) setAppInstalled(runningInstalled() || installedThisSession.current || apps.some(app =>
+            app.platform === 'webapp' && (app.url === manifestUrl || app.id === siteUrl),
+          ));
+        } catch (error) {
+          if (active) setError(`Could not check whether Daymark is installed: ${errorMessage(error)}`);
+        } finally {
+          if (active) setInstallationChecked(true);
+        }
+      } else if (active) { setAppInstalled(false); setInstallationChecked(true); }
+    }
+    const visible = () => { if (document.visibilityState === 'visible') void checkInstallation(); };
+    void checkInstallation();
+    standalone.addEventListener('change', checkInstallation);
+    document.addEventListener('visibilitychange', visible);
+    return () => {
+      active = false;
+      standalone.removeEventListener('change', checkInstallation);
+      document.removeEventListener('visibilitychange', visible);
     };
   }, []);
 
@@ -210,6 +264,10 @@ export default function App() {
         </section>
         {habits.length === 0 && !loading && <section className="suggestions"><div className="section-title"><h2>A little inspiration</h2><span>Make it your own</span></div><div className="suggestion-grid">{suggestions.map(suggestion => <button key={suggestion.name} disabled={busy} onClick={() => openEditor(undefined, suggestion)}><span className={`habit-symbol ${suggestion.color}`}><Leaf size={20} /></span><div><strong>{suggestion.name}</strong><small>{suggestion.category}</small></div><Plus size={17} /></button>)}</div></section>}
         <section className="reminder-banner"><span className="bell-art"><Bell size={25} /></span><div><h3>A gentle nudge, when you need it.</h3><p>Set a time on each habit. Reminders run only while Daymark is open.</p>{permission === 'denied' && <small>Notifications blocked: allow this site in browser settings.</small>}{permission === 'unsupported' && <small>Notifications aren’t supported here. On iOS, installation may be required.</small>}</div><button className="secondary" onClick={() => void toggleReminders()} disabled={permission === 'unsupported' && !remindersEnabled}>{remindersEnabled ? 'Turn off reminders' : 'Enable reminders'}<ArrowRight size={16} /></button></section>
+        {installationChecked && !appInstalled && <section className="qr-card" aria-labelledby="qr-heading">
+          <QRCodeSVG value={siteUrl} size={132} level="M" marginSize={4} title="Scan to open Daymark on GitHub Pages" />
+          <div><h3 id="qr-heading">Take your next step on your phone.</h3><p>Scan to open Daymark, then install it from your browser.</p><a href={siteUrl}>anuraj.github.io/habit-tracker/</a><small>This opens the app; your habits stay on the device where you saved them.</small></div>
+        </section>}
         <footer><span><Leaf size={14} />Built for a little more you.</span><span>Private by design. Saved on your device.</span></footer>
       </div>
     </main>
