@@ -1,3 +1,6 @@
+import { localDate } from './dates';
+import { amountOn, completedOn, ruleOn, scheduledOn, statusOn, validateRule, type HabitBreak, type HabitRule } from './habits';
+
 export type Habit = {
   id: string;
   name: string;
@@ -7,6 +10,9 @@ export type Habit = {
   created: string;
   reminder: string;
   completions: string[];
+  rules?: HabitRule[];
+  amounts?: Record<string, number>;
+  breaks?: HabitBreak[];
 };
 
 let database: Promise<IDBDatabase> | undefined;
@@ -51,12 +57,30 @@ export function loadHabits(): Promise<Habit[]> {
   });
 }
 
-export function saveHabit(habit: Habit): Promise<void> {
+export async function saveHabit(habit: Habit, rule?: HabitRule): Promise<void> {
+  if (rule) validateRule(rule);
   return transaction('habits', 'readwrite', (store, set) => {
     const request = store.get(habit.id);
     request.onsuccess = () => {
       const existing = request.result as Habit | undefined;
-      store.put({ ...habit, completions: existing?.completions ?? habit.completions });
+      const updated: Habit = { ...habit, ...(existing ? {
+        completions: existing.completions, rules: existing.rules,
+        amounts: existing.amounts, breaks: existing.breaks,
+      } : {}) };
+      if (rule) {
+        const previous = ruleOn(updated, rule.from);
+        if (!existing || JSON.stringify(previous.schedule) !== JSON.stringify(rule.schedule) || JSON.stringify(previous.goal) !== JSON.stringify(rule.goal)) {
+          updated.rules = [...(updated.rules ?? []), rule].filter((entry, index, entries) =>
+            entry.from !== rule.from || index === entries.length - 1,
+          ).sort((a, b) => a.from.localeCompare(b.from));
+          if (previous.goal.type === 'check' && rule.goal.type === 'quantity' && updated.completions.includes(rule.from)) {
+            updated.amounts = { ...updated.amounts, [rule.from]: rule.goal.target };
+          }
+          updated.completions = [...new Set([...updated.completions, ...Object.keys(updated.amounts ?? {})])]
+            .filter(day => completedOn(updated, day)).sort();
+        }
+      }
+      store.put(updated);
       set(undefined);
     };
   });
@@ -67,6 +91,20 @@ export function deleteHabit(id: string): Promise<void> {
 }
 
 export function toggleCompletion(id: string, day: string): Promise<void> {
+  return updateHabit(id, (habit, fail) => {
+    if (!canChangeDay(habit, day)) { fail(new Error('This day is not active or scheduled for this habit.')); return; }
+    const done = completedOn(habit, day);
+    const goal = ruleOn(habit, day).goal;
+    if (goal.type === 'quantity') habit.amounts = { ...habit.amounts, [day]: done ? 0 : goal.target };
+    habit.completions = done ? habit.completions.filter(value => value !== day) : [...new Set([...habit.completions, day])].sort();
+  });
+}
+
+function canChangeDay(habit: Habit, day: string): boolean {
+  return day >= habit.created && day <= localDate() && (scheduledOn(habit, day) || completedOn(habit, day) || amountOn(habit, day) > 0);
+}
+
+function updateHabit(id: string, change: (habit: Habit, fail: (error: Error) => void) => void): Promise<void> {
   return transaction('habits', 'readwrite', (store, set, fail) => {
     const request = store.get(id);
     request.onsuccess = () => {
@@ -75,12 +113,39 @@ export function toggleCompletion(id: string, day: string): Promise<void> {
         fail(new Error('This habit no longer exists. Reload to see the latest habits.'));
         return;
       }
-      const completions = habit.completions.includes(day)
-        ? habit.completions.filter(value => value !== day)
-        : [...habit.completions, day].sort();
-      store.put({ ...habit, completions });
+      let failed = false;
+      change(habit, error => { failed = true; fail(error); });
+      if (failed) return;
+      store.put(habit);
       set(undefined);
     };
+  });
+}
+
+export function updateQuantity(id: string, day: string, value: number, relative = false): Promise<void> {
+  return updateHabit(id, (habit, fail) => {
+    const goal = ruleOn(habit, day).goal;
+    const amount = relative ? Number((amountOn(habit, day) + value).toPrecision(15)) : value;
+    if (!canChangeDay(habit, day) || goal.type !== 'quantity' || !Number.isFinite(amount) || amount < 0 || amount > 1_000_000) {
+      fail(new Error('Enter an amount from 0 to 1,000,000 for an active quantity goal.'));
+      return;
+    }
+    habit.amounts = { ...habit.amounts, [day]: amount };
+    habit.completions = habit.completions.filter(entry => entry !== day);
+    if (amount >= goal.target) habit.completions.push(day);
+    habit.completions.sort();
+  });
+}
+
+export async function changeHabitStatus(id: string, status: 'active' | 'paused' | 'archived', day = localDate(), resumeOn?: string): Promise<void> {
+  if (resumeOn && (resumeOn <= day || !/^\d{4}-\d{2}-\d{2}$/.test(resumeOn))) throw new Error('Resume date must be after today.');
+  return updateHabit(id, habit => {
+    if (statusOn(habit, day) === status && !resumeOn) return;
+    const periods = (habit.breaks ?? []).map(period =>
+      period.from <= day && (!period.to || day < period.to) ? { ...period, to: day } : period,
+    ).filter(period => period.from !== period.to);
+    if (status !== 'active') periods.push({ from: day, type: status, ...(status === 'paused' && resumeOn ? { to: resumeOn } : {}) });
+    habit.breaks = periods;
   });
 }
 

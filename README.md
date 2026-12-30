@@ -5,7 +5,15 @@ and IndexedDB. No accounts, backend, analytics, or external runtime requests.
 
 ## Features
 
-- Create, edit, and permanently delete daily habits with categories and colors.
+- Create, edit, and permanently delete habits with categories and colors.
+- Schedule habits daily, on specific weekdays, or for a target number of days
+  per Monday–Sunday week.
+- Track quantity goals with a target and unit (glasses, minutes, pages, etc.),
+  incremental controls, and editable amounts for past days.
+- Pause habits indefinitely or until a resume date; archive and restore habits
+  without losing check-ins, quantities, or previous settings.
+- Weekly insights with consistency scores, four-week trends, most active day,
+  strongest habit, and per-habit goal breakdowns.
 - Check in today, undo check-ins, or revisit past dates in history.
 - Current and personal-best streaks computed from local calendar dates. A streak
   ending yesterday stays active until today is missed. Month/year boundaries,
@@ -16,6 +24,48 @@ and IndexedDB. No accounts, backend, analytics, or external runtime requests.
 - A locally generated QR code to open the GitHub Pages app on another device,
   hidden in the installed app and after installation is detected.
 - Opt-in daily reminders at local times, **only while the app is open**.
+
+## Schedules, goals, and lifecycle
+
+Existing saved habits remain daily check-in habits. No storage reset or database
+recreation is needed. New fields are optional and old records are interpreted
+with the original defaults.
+
+Use the habit editor's **Schedule** and **Goal type** controls. A quantity goal
+counts as complete only when its recorded amount reaches the target. The check
+button can also fill the target directly; undoing it resets that day's amount to
+zero. Plus/minus controls adjust by one unit, and **Save amount** supports decimal
+amounts. A weekly target counts distinct completed days, not total quantity across
+days. Extra completed days are recorded, but the weekly consistency contribution
+is capped at the target.
+
+**Schedule and goal edits apply from today**, with date-versioned settings
+preserving earlier days. Editing a quantity target can change today's completion
+status without discarding its amount. Switching a completed check-in to a quantity
+goal retains that completion by recording the new target as today's amount.
+
+Daily and weekday streaks count consecutive scheduled check-ins, skipping rest
+and inactive days. A pending check-in today doesn't break yesterday's streak.
+Weekly streaks count successful Monday–Sunday weeks; an unfinished current week
+doesn't break the previous streak until the week ends. Changing between weekly
+and check-in schedules starts a new streak sequence in the new unit, while earlier
+history is retained. Weeks with no active obligations are neutral. Weekly targets
+are capped by available active days for midweek creation, pauses, and rule changes.
+
+**Manage habits** contains active, paused, and archived filters. Pausing starts
+today and resumes on the chosen date (that date is active), or when you press
+**Resume**. Archiving is reversible with **Restore**. Inactive habits are hidden
+from Today and receive no reminders, but historical records remain accessible.
+Lifecycle changes use local dates, not intraday timestamps.
+
+**Insights** shows a selectable calendar week. Daily/weekday schedules count only
+elapsed scheduled days, including today; weekly goals use the planned target for
+the full week. Current-week scores are progress, not a prediction of the final
+result. Paused and archived days add no obligations. When a rule changes midweek,
+the breakdown includes obligations from both old and new rules; weekly due status
+and weekly streaks use the weekly rule's own quota. Empty weeks have no score.
+The strongest habit ranks by completion percentage, then completed goals; most
+active day counts recorded completed daily goals, including weekly habits.
 
 ## Run locally
 
@@ -66,14 +116,16 @@ consistently. This app uses no path-based client router.
 
 ## Reminders and browser limitations
 
-Choose a **Daily reminder** time in a habit editor, then click **Enable reminders**
+Choose a **Reminder time** in a habit editor, then click **Enable reminders**
 on the dashboard. Permission is requested only after that click. Denied or
 unsupported permissions are explained in the UI. If permission is blocked,
 change the site's notification setting in the browser. Some browsers (especially
 iOS) require installing the PWA before notifications are supported.
 
 Reminders are checked when enabled and approximately every 30 seconds while
-Daymark is running. A due, incomplete habit may send a reminder later the same
+Daymark is running. Only scheduled, active, incomplete habits are due; met weekly
+targets stop reminders, and partial quantity goals remain eligible. A due,
+incomplete habit may send a reminder later the same
 day if the app was opened after its scheduled time. At most one delivery attempt
 per habit and local date is claimed transactionally in IndexedDB, including
 across tabs and reloads. Changing its time does not resend that day's reminder.

@@ -18,4 +18,11 @@ describe('open-app daily reminder eligibility', () => {
     expect(reminderDue({ ...habit, reminder: '' }, now)).toBe(false);
     expect(reminderDue({ ...habit, created: '2027-01-01' }, now)).toBe(false);
   });
+  it('skips unscheduled, paused, archived and met weekly targets but reminds for partial quantity goals', () => {
+    const now = new Date(2026, 11, 30, 12);
+    expect(reminderDue({ ...habit, rules: [{ from: habit.created, schedule: { type: 'weekdays', days: [1] }, goal: { type: 'check' } }] }, now)).toBe(false);
+    for (const type of ['paused', 'archived'] as const) expect(reminderDue({ ...habit, breaks: [{ from: habit.created, type }] }, now)).toBe(false);
+    expect(reminderDue({ ...habit, rules: [{ from: habit.created, schedule: { type: 'weekly', times: 1 }, goal: { type: 'check' } }], completions: ['2026-12-29'] }, now)).toBe(false);
+    expect(reminderDue({ ...habit, rules: [{ from: habit.created, schedule: { type: 'daily' }, goal: { type: 'quantity', target: 8, unit: 'glasses' } }], amounts: { '2026-12-30': 4 } }, now)).toBe(true);
+  });
 });
