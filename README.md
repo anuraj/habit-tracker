@@ -21,6 +21,9 @@ and IndexedDB. No accounts, backend, analytics, or external runtime requests.
 - A 35-day progress overview and seven-day check-in controls for each habit.
 - Persistent device-local data and a precached offline app shell.
 - Installable PWA, offline status, and an explicit prompt when an update is ready.
+- A bottom-right floating **+** button for creating habits from any view.
+- System, Light, and Dark appearance settings, saved on this device and applied
+  before the app renders. System mode follows OS appearance changes.
 - Opt-in daily reminders at local times, **only while the app is open**.
 
 ## Schedules, goals, and lifecycle
@@ -89,6 +92,9 @@ to ensure the service worker controls the page, then disconnect and reload.
 The initial visit and installation require a connection. All assets, including
 icons, are local. Browser support for installation differs; on iOS use Safari's
 Share > Add to Home Screen.
+
+Use **Appearance** in the top bar to choose System, Light, or Dark. The preference
+is stored in localStorage and works offline; it is independent of habit data.
 
 Installation controls appear in the desktop sidebar or mobile footer, never in
 the top bar. They are hidden in standalone mode (including iOS home-screen

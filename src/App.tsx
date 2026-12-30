@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Archive, ArrowDownToLine, ArrowRight, BarChart3, Bell, CheckCheck, ChevronRight, Flame, Leaf, Pause, Play, Plus, Sprout, Target, Trophy, Wifi, WifiOff, X } from 'lucide-react';
+import { Archive, ArrowDownToLine, ArrowRight, BarChart3, Bell, CheckCheck, ChevronRight, Flame, Leaf, Moon, Pause, Play, Plus, Sprout, Sun, Target, Trophy, Wifi, WifiOff, X } from 'lucide-react';
 import { registerSW } from 'virtual:pwa-register';
 import { displayDate, localDate, shiftDate } from './dates';
 import { changeHabitStatus, claimReminder, deleteHabit, loadHabits, saveHabit, toggleCompletion, updateQuantity, type Habit } from './storage';
@@ -8,6 +8,7 @@ import { completedOn, habitStreaks, needsCheckIn, ruleOn, scheduleLabel, statusO
 import HabitCard from './HabitCard';
 import HabitEditor from './HabitEditor';
 import Insights from './Insights';
+import useTheme from './useTheme';
 
 type InstallEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> };
 type InstallationNavigator = Navigator & {
@@ -34,6 +35,7 @@ export default function App() {
   const [manageFilter, setManageFilter] = useState('All');
   const [filter, setFilter] = useState('All habits');
   const [error, setError] = useState('');
+  const theme = useTheme(setError);
   const [notice, setNotice] = useState('');
   const [online, setOnline] = useState(navigator.onLine);
   const [offlineReady, setOfflineReady] = useState(false);
@@ -237,9 +239,12 @@ export default function App() {
       </div>
     </aside>
     <main>
-      <header className="topbar"><span><span className="tiny-leaf"><Leaf size={14} /></span> YOUR PERSONAL GROWTH SPACE</span><div className={`connection ${online ? '' : 'offline'}`}>{online ? <Wifi size={15} /> : <WifiOff size={15} />}{online ? offlineReady ? 'Offline ready' : 'Local-first' : 'You’re offline'}</div></header>
+      <header className="topbar"><span><span className="tiny-leaf"><Leaf size={14} /></span> YOUR PERSONAL GROWTH SPACE</span><div className="topbar-actions"><div className={`connection ${online ? '' : 'offline'}`}>{online ? <Wifi size={15} /> : <WifiOff size={15} />}{online ? offlineReady ? 'Offline ready' : 'Local-first' : 'You’re offline'}</div><label className="theme-control">{theme.preference === 'light' ? <Sun size={15} /> : <Moon size={15} />}<span className="sr-only">Appearance</span><select aria-label="Appearance" value={theme.preference} onChange={event => {
+        const value = event.target.value;
+        if (value === 'system' || value === 'light' || value === 'dark') theme.choose(value);
+      }}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div></header>
       <div className="content">
-        <section className="page-heading"><div><p className="eyebrow">{displayDate(activeDay, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p><h1>{heading}</h1><p>{description}</p></div><button className="primary" disabled={loading || busy} onClick={() => openEditor()}><Plus size={19} />New habit</button></section>
+        <section className="page-heading"><div><p className="eyebrow">{displayDate(activeDay, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p><h1>{heading}</h1><p>{description}</p></div></section>
         {error && <div className="message error" role="alert">{error}<button aria-label="Dismiss error" onClick={() => setError('')}><X size={18} /></button></div>}
         {notice && <div className="message" role="status">{notice}<button aria-label="Dismiss message" onClick={() => setNotice('')}><X size={18} /></button></div>}
         {update && <div className="message">A fresh version of Daymark is ready.<button onClick={() => void update().catch(error => setError(errorMessage(error)))}>Update app</button></div>}
@@ -275,6 +280,7 @@ export default function App() {
         <footer><span><Leaf size={14} />Built for a little more you.</span><span>Private by design. Saved on your device.</span>{installationChecked && !appInstalled && <button className="secondary footer-install" onClick={() => void installApp()}><ArrowDownToLine size={14} />Install Daymark</button>}</footer>
       </div>
     </main>
+    <button className="new-habit-fab" aria-label="New habit" title="New habit" disabled={loading || busy} onClick={() => openEditor()}><Plus size={26} /></button>
     <dialog ref={dialog} aria-labelledby="habit-editor-title" onCancel={event => { if (busy) event.preventDefault(); }} onClose={() => setEditing(null)} onClick={event => { if (event.target === dialog.current && !busy) dialog.current.close(); }}>
       {editing && <HabitEditor key={editing.id} habit={editing} today={today} existing={habits.some(habit => habit.id === editing.id)} busy={busy} error={error} onSave={submitHabit} onClose={() => dialog.current?.close()} onDelete={() => {
           if (confirm(`Delete "${editing.name}" and all its check-ins? This cannot be undone.`)) void mutate(() => deleteHabit(editing.id), 'Habit deleted.').then(saved => { if (saved) dialog.current?.close(); });

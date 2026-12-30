@@ -1,0 +1,136 @@
+.topbar-actions {
+  display:flex;
+  align-items:center;
+  gap:16px;
+}
+.theme-control {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:7px 9px;
+  border:1px solid var(--border);
+  border-radius:7px;
+  background:#eef3e7;
+  color:var(--green);
+}
+.theme-control select {
+  width:auto;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font-size:11px;
+  cursor:pointer;
+}
+.new-habit-fab {
+  position:fixed;
+  right:calc(24px + env(safe-area-inset-right));
+  bottom:calc(24px + env(safe-area-inset-bottom));
+  z-index:20;
+  display:grid;
+  place-items:center;
+  width:58px;
+  height:58px;
+  padding:0;
+  border-radius:50%;
+  background:var(--green);
+  color:white;
+  box-shadow:0 5px 22px #123d343d;
+}
+.new-habit-fab:hover:not(:disabled) {
+  background:#174a35;
+  transform:translateY(-2px);
+}
+.content {padding-bottom:calc(105px + env(safe-area-inset-bottom))}
+
+:root[data-theme="dark"] {
+  color:#e4eadf;
+  background:#121b16;
+  --green:#95c8a5;
+  --muted:#b0bcae;
+  --border:#344b3d;
+}
+:root[data-theme="dark"] :is(.sidebar,.topbar) {background:#17241c}
+:root[data-theme="dark"] :is(.summary-card,.habit-card,.history-panel,.manage-card,.insights-panel,.suggestion-grid>button,dialog) {
+  background:#1c2a21;
+  color:#e4eadf;
+  border-color:var(--border);
+}
+:root[data-theme="dark"] .habit-card.is-complete {background:#1a2e22}
+:root[data-theme="dark"] .brand-icon {background:#397a55}
+:root[data-theme="dark"] :where(.nav-item,.brand-caption,.local-note,.topbar>span,.connection,.eyebrow,.summary-card p,.summary-card h2 span,.summary-card small,.section-title>span,.week-caption,.habit-info p,.streak,.reminder-time,.week-dots>div>span,.suggestion-grid small,.reminder-banner p,.date-picker,footer,.insight-stats span,.insight-stats small,.manage-card p,.insight-note,.habit-breakdown p,.quantity-control>span,.trend-bars>div),
+:root[data-theme="dark"] .habit-breakdown>div>span:nth-child(2) {
+  color:#b4c3ac;
+}
+:root[data-theme="dark"] :is(.nav-item:hover,.sidebar-note,.form-note,.empty-state,.theme-control) {
+  background:#223127;
+  border-color:#40543a;
+}
+:root[data-theme="dark"] .sidebar-note p,
+:root[data-theme="dark"] .sidebar-note>span,
+:root[data-theme="dark"] .form-note {color:#b4c3ac}
+:root[data-theme="dark"] .sidebar-note>svg {color:#b6cf97}
+:root[data-theme="dark"] .nav-item.active {background:#2d4430;color:#d6ecbd}
+:root[data-theme="dark"] .connection.offline {color:#edbd7e}
+:root[data-theme="dark"] .nav-count {background:#435a36;color:#e2efcd}
+:root[data-theme="dark"] :is(.primary,.new-habit-fab) {background:#95c8a5;color:#15251b}
+:root[data-theme="dark"] :is(.primary:hover,.new-habit-fab:hover:not(:disabled)) {background:#b1d9bb}
+:root[data-theme="dark"] :is(.secondary,.quantity-control>button) {
+  background:#223329;
+  border-color:#53664b;
+  color:#e0eccf;
+}
+:root[data-theme="dark"] .secondary:hover {background:#2c4232}
+:root[data-theme="dark"] .stat-icon {background:#2c4330;color:#c3dda2}
+:root[data-theme="dark"] .stat-icon.warm {background:#443429;color:#edc594}
+:root[data-theme="dark"] .stat-icon.purple {background:#3a304b;color:#d1bae6}
+:root[data-theme="dark"] :is(.progress-track,.quantity-track,.trend-track) {background:#344630}
+:root[data-theme="dark"] :is(.progress-track>span,.quantity-track>span,.trend-track>span) {background:#a1c581}
+:root[data-theme="dark"] :is(.percentage,.schedule-detail) {color:#c3dda2!important}
+:root[data-theme="dark"] .pill {background:#30482f;color:#d2e5b6}
+:root[data-theme="dark"] .tabs {background:#16271e;border-color:#354b3c}
+:root[data-theme="dark"] .tabs button {color:#b4c5ac}
+:root[data-theme="dark"] .tabs button.selected {background:#354e3b;color:#f0f4e9}
+:root[data-theme="dark"] .check-button {border-color:#758b71}
+:root[data-theme="dark"] .check-button:hover {color:#bad7a3;border-color:#a5c88c}
+:root[data-theme="dark"] .check-button.checked {background:#84ae63;border-color:#84ae63;color:#132510}
+:root[data-theme="dark"] :is(.sage,.category.sage,.lifecycle-label.active) {background:#2b4330;color:#c5e0ab}
+:root[data-theme="dark"] :is(.peach,.category.peach,.lifecycle-label.paused) {background:#473728;color:#edcc9d}
+:root[data-theme="dark"] :is(.blue,.category.blue) {background:#213d4b;color:#b4d8e5}
+:root[data-theme="dark"] :is(.lavender,.category.lavender,.lifecycle-label.archived) {background:#3a304b;color:#d1bae6}
+:root[data-theme="dark"] .has-streak {color:#e5c594}
+:root[data-theme="dark"] .week-dots button {background:#17271b;border-color:#53654a}
+:root[data-theme="dark"] .week-dots button.done {background:#84ae63;border-color:#84ae63;color:#162510}
+:root[data-theme="dark"] .dot {background:#718663}
+:root[data-theme="dark"] :is(.edit-button,.icon-button) {color:#bdcfad}
+:root[data-theme="dark"] .edit-button:hover {color:#e1f0cc}
+:root[data-theme="dark"] .empty-state h3 {color:#d5e8c2}
+:root[data-theme="dark"] .empty-icon {background:#2c4230;color:#c3dda2}
+:root[data-theme="dark"] .reminder-banner {background:#233725;border-color:#526848}
+:root[data-theme="dark"] .bell-art {background:#3a5132;color:#d8e8bc}
+:root[data-theme="dark"] .reminder-banner small {color:#efc598}
+:root[data-theme="dark"] .message {background:#253f2b;border-color:#527141;color:#dbead0}
+:root[data-theme="dark"] .message.error {background:#472b26;border-color:#81513e;color:#ffccae}
+:root[data-theme="dark"] .heatmap button {background:#203024;border-color:#53654a;color:#becaae}
+:root[data-theme="dark"] .heatmap button.partial {background:#43673b;color:#eef4e5}
+:root[data-theme="dark"] .heatmap button.full {background:#8dae6a;color:#182716}
+:root[data-theme="dark"] dialog::backdrop {background:#0009}
+:root[data-theme="dark"] :is(input,select) {background:#142219;border-color:#657a57;color:#e9f0e4}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] label>span {color:#a9b89c}
+:root[data-theme="dark"] .theme-control select {background:transparent;color:#dfedce}
+:root[data-theme="dark"] .theme-control option {background:#223329;color:#e4eadf}
+:root[data-theme="dark"] .form-error {color:#ffbda1}
+:root[data-theme="dark"] .delete-button {color:#edbba5}
+:root[data-theme="dark"] .weekday-options label {background:#2d4330;color:#d9eac6}
+:root[data-theme="dark"] .insight-stats>div {background:#223127;border-color:#40543a}
+:root[data-theme="dark"] .weekday-chart>div {background:#2b3f2a;color:#daebc2}
+:root[data-theme="dark"] .week-navigation button {background:#2f4331;color:#d7ecc3}
+:root[data-theme="dark"] .trend-bars strong {color:#d7ecc3}
+
+@media(max-width:700px) {
+  .topbar>span {display:none}
+  .topbar-actions {width:100%;justify-content:space-between;gap:12px}
+  .theme-control {padding:5px 8px}
+  .new-habit-fab {width:56px;height:56px;right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom))}
+}
