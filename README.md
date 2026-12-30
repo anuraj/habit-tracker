@@ -26,8 +26,8 @@ and IndexedDB. No accounts, backend, analytics, or external runtime requests.
 - A bottom-right floating **+** button for creating habits from any view.
 - A five-step first-use walkthrough. Use **Guide** in the top bar to replay it
   anytime; skipping, closing, or finishing saves the preference on this device.
-- System, Light, and Dark appearance settings, saved on this device and applied
-  before the app renders. System mode follows OS appearance changes.
+- Appearance follows the system by default, with a single light/dark toggle.
+  Manual choices are saved on this device and applied before the app renders.
 - Opt-in daily reminders at local times, **only while the app is open**.
 
 ## Schedules, goals, and lifecycle
@@ -97,8 +97,10 @@ The initial visit and installation require a connection. All assets, including
 icons, are local. Browser support for installation differs; on iOS use Safari's
 Share > Add to Home Screen.
 
-Use **Appearance** in the top bar to choose System, Light, or Dark. The preference
-is stored in localStorage and works offline; it is independent of habit data.
+Use the **sun or moon button** in the top bar to toggle light and dark mode.
+Until you make a manual choice, appearance follows your system's theme changes.
+Your choice is stored in localStorage and works offline; it is independent of
+habit data.
 
 Installation controls appear in the desktop sidebar or mobile footer, never in
 the top bar. They are hidden in standalone mode (including iOS home-screen

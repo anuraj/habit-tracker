@@ -254,10 +254,7 @@ export default function App() {
       </div>
     </aside>
     <main>
-      <header className="topbar"><span><span className="tiny-leaf"><Leaf size={14} /></span> YOUR PERSONAL GROWTH SPACE</span><div className="topbar-actions"><div className={`connection ${online ? '' : 'offline'}`}>{online ? <Wifi size={15} /> : <WifiOff size={15} />}{online ? offlineReady ? 'Offline ready' : 'Local-first' : 'You’re offline'}</div><Walkthrough ready={!loading} busy={busy} onError={setError} /><label className="theme-control">{theme.preference === 'light' ? <Sun size={15} /> : <Moon size={15} />}<span className="sr-only">Appearance</span><select aria-label="Appearance" value={theme.preference} onChange={event => {
-        const value = event.target.value;
-        if (value === 'system' || value === 'light' || value === 'dark') theme.choose(value);
-      }}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div></header>
+      <header className="topbar"><span><span className="tiny-leaf"><Leaf size={14} /></span> YOUR PERSONAL GROWTH SPACE</span><div className="topbar-actions"><div className={`connection ${online ? '' : 'offline'}`}>{online ? <Wifi size={15} /> : <WifiOff size={15} />}{online ? offlineReady ? 'Offline ready' : 'Local-first' : 'You’re offline'}</div><Walkthrough ready={!loading} busy={busy} onError={setError} /><button type="button" className="theme-control" aria-label="Dark mode" aria-pressed={theme.resolved === 'dark'} title={`Switch to ${theme.resolved === 'dark' ? 'light' : 'dark'} mode`} onClick={theme.toggle}>{theme.resolved === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}</button></div></header>
       <div className="content">
         <section className="page-heading"><div><p className="eyebrow">{displayDate(activeDay, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p><h1>{heading}</h1><p>{description}</p></div></section>
         {error && <div className="message error" role="alert">{error}<button aria-label="Dismiss error" onClick={() => setError('')}><X size={18} /></button></div>}
