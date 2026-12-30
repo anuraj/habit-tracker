@@ -670,7 +670,7 @@ main {
 footer {
   display:flex;
   flex-wrap:wrap;
-  align-items:flex-start;
+  align-items:center;
   justify-content:space-between;
   border-top:1px solid var(--border);
   margin-top:32px;
@@ -679,7 +679,7 @@ footer {
   color:#a0a897;
   font-size:9px
 }
-.footer-credits {display:grid;gap:5px;font-size:11px;line-height:1.6}
+.footer-credits {font-size:11px;line-height:1.6}
 .footer-credits a {color:var(--green);font-weight:600}
 .footer-credits a:hover {text-decoration:underline}
 .footer-heart {color:#b54845}
@@ -1248,7 +1248,8 @@ label>span,input::placeholder,footer {
 .heatmap button {min-height:34px}
 .check-button {width:32px;height:32px}
 .footer-install {display:none}
-.sidebar {overflow-y:auto}
+.sidebar {overflow-y:auto;scrollbar-width:none}
+.sidebar::-webkit-scrollbar {display:none}
 .sidebar-note {margin-top:28px}
 .schedule-detail {color:#526c43!important;margin:9px 0 0!important}
 .habit-card {align-items:flex-start}
