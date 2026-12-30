@@ -1,4 +1,5 @@
 import { localDate } from './dates';
+import { validateBackupHabits } from './backup';
 import { amountOn, completedOn, ruleOn, scheduledOn, statusOn, validateRule, type HabitBreak, type HabitRule } from './habits';
 
 export type Habit = {
@@ -54,6 +55,19 @@ async function transaction<T>(
 export function loadHabits(): Promise<Habit[]> {
   return transaction('habits', 'readonly', (store, set) => {
     store.getAll().onsuccess = event => set((event.target as IDBRequest<Habit[]>).result);
+  });
+}
+
+export function replaceHabits(habits: Habit[]): Promise<void> {
+  const validated = validateBackupHabits(habits);
+  return transaction('habits', 'readwrite', (store, set, fail) => {
+    try {
+      store.clear();
+      for (const habit of validated) store.put(habit);
+      set(undefined);
+    } catch (error) {
+      fail(error instanceof Error ? error : new Error('Could not restore your habits.'));
+    }
   });
 }
 

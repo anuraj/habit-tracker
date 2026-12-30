@@ -29,6 +29,26 @@ and IndexedDB. No accounts, backend, analytics, or external runtime requests.
 - Appearance follows the system by default, with a single light/dark toggle.
   Manual choices are saved on this device and applied before the app renders.
 - Opt-in daily reminders at local times, **only while the app is open**.
+- A Settings page with backup/restore, daily reminder controls, and a saved
+  check-in sound switch.
+
+## Backup and restore
+
+Open **Settings > Backup and restore** and choose **Export backup** to download a
+versioned Daymark JSON file. It includes all habits, check-ins, quantities, rule
+history, and pause/archive history. Keep the file private: backups are not
+encrypted and are never uploaded by the app.
+
+To restore, choose a Daymark backup file (up to 10 MB), review the habit count,
+then select **Replace all habits**. Restoring replaces all current habits and
+history, not merges them. An empty backup removes all habits. Export your current
+data first; replacement cannot be undone without another backup. Invalid files
+are rejected before any data changes, and replacement uses one atomic IndexedDB
+transaction.
+
+Appearance, sound preferences, browser notification permission, reminder opt-in,
+and reminder delivery history stay on the current device and are not restored.
+Restoring does not resend reminders already claimed that day.
 
 ## Schedules, goals, and lifecycle
 
@@ -126,10 +146,13 @@ consistently. This app uses no path-based client router.
 ## Reminders and browser limitations
 
 Choose a **Reminder time** in a habit editor, then click **Enable reminders**
-on the dashboard. Permission is requested only after that click. Denied or
+in **Settings > Notifications and sound**. Permission is requested only after that click. Denied or
 unsupported permissions are explained in the UI. If permission is blocked,
 change the site's notification setting in the browser. Some browsers (especially
 iOS) require installing the PWA before notifications are supported.
+
+Use **Check-in sound: On/Off** in Settings to control completion sounds.
+The preference is saved on this device; visual confirmations remain enabled.
 
 Reminders are checked when enabled and approximately every 30 seconds while
 Daymark is running. Only scheduled, active, incomplete habits are due; met weekly
@@ -153,6 +176,6 @@ Habits and check-ins live in this browser's IndexedDB; reminder opt-in lives in
 localStorage. Data is not sent anywhere and does not sync between devices,
 browsers, or browser profiles. Clearing site data, private-browsing cleanup,
 storage eviction, or deleting a habit can permanently remove data. There is no
-cloud backup. Existing check-ins retain their recorded local date when you travel
+cloud backup; use Settings to export a local backup. Existing check-ins retain their recorded local date when you travel
 between timezones. Storage failures are shown rather than reported as successful
 saves. Uninstalling a PWA may or may not clear its data, depending on the browser.
