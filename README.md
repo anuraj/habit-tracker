@@ -21,8 +21,6 @@ and IndexedDB. No accounts, backend, analytics, or external runtime requests.
 - A 35-day progress overview and seven-day check-in controls for each habit.
 - Persistent device-local data and a precached offline app shell.
 - Installable PWA, offline status, and an explicit prompt when an update is ready.
-- A locally generated QR code to open the GitHub Pages app on another device,
-  hidden in the installed app and after installation is detected.
 - Opt-in daily reminders at local times, **only while the app is open**.
 
 ## Schedules, goals, and lifecycle
@@ -92,14 +90,13 @@ The initial visit and installation require a connection. All assets, including
 icons, are local. Browser support for installation differs; on iOS use Safari's
 Share > Add to Home Screen.
 
-The QR code always points to `https://anuraj.github.io/habit-tracker/`, including
-in local previews, and works offline without a third-party QR service. It opens
-the app, not a copy of your device's habits. It is hidden in standalone mode
-(including iOS home-screen launches), immediately after an `appinstalled` event,
-and when a supported browser's `getInstalledRelatedApps()` API reports Daymark.
+Installation controls appear in the desktop sidebar or mobile footer, never in
+the top bar. They are hidden in standalone mode (including iOS home-screen
+launches), immediately after an `appinstalled` event, and when a supported
+browser's `getInstalledRelatedApps()` API reports Daymark.
 Some browsers cannot detect an already-installed app from a regular browser tab;
-in those tabs the QR may remain visible. No permanent installed flag is stored,
-so uninstalling does not leave a stale flag. Update the QR URL in `src/App.tsx`
+in those tabs installation controls may remain visible. No permanent installed
+flag is stored, so uninstalling does not leave a stale flag. Update the site URL in `src/App.tsx`
 and the related-app manifest entry in `vite.config.ts` if the hosting URL changes.
 
 ## GitHub Pages deployment

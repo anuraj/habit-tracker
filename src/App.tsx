@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Archive, ArrowDownToLine, ArrowRight, BarChart3, Bell, CheckCheck, ChevronRight, Flame, Leaf, Pause, Play, Plus, Sprout, Target, Trophy, Wifi, WifiOff, X } from 'lucide-react';
 import { registerSW } from 'virtual:pwa-register';
-import { QRCodeSVG } from 'qrcode.react';
 import { displayDate, localDate, shiftDate } from './dates';
 import { changeHabitStatus, claimReminder, deleteHabit, loadHabits, saveHabit, toggleCompletion, updateQuantity, type Habit } from './storage';
 import { reminderDue } from './reminders';
@@ -233,12 +232,12 @@ export default function App() {
       </nav>
       <div className="sidebar-note"><Sprout size={32} /><h3>Progress, not perfection.</h3><p>Every small step is a vote for the person you want to become.</p><span>Keep showing up.</span></div>
       <div className="sidebar-bottom">
-        <button className="nav-item" onClick={() => void installApp()}><ArrowDownToLine size={19} />Install Daymark</button>
+        {installationChecked && !appInstalled && <button className="nav-item" onClick={() => void installApp()}><ArrowDownToLine size={19} />Install Daymark</button>}
         <div className="local-note"><span className="status-dot" />Your habits stay on this device</div>
       </div>
     </aside>
     <main>
-      <header className="topbar"><span><span className="tiny-leaf"><Leaf size={14} /></span> YOUR PERSONAL GROWTH SPACE</span><button className="mobile-install" onClick={() => void installApp()} aria-label="Install Daymark"><ArrowDownToLine size={14} />Install</button><div className={`connection ${online ? '' : 'offline'}`}>{online ? <Wifi size={15} /> : <WifiOff size={15} />}{online ? offlineReady ? 'Offline ready' : 'Local-first' : 'You’re offline'}</div></header>
+      <header className="topbar"><span><span className="tiny-leaf"><Leaf size={14} /></span> YOUR PERSONAL GROWTH SPACE</span><div className={`connection ${online ? '' : 'offline'}`}>{online ? <Wifi size={15} /> : <WifiOff size={15} />}{online ? offlineReady ? 'Offline ready' : 'Local-first' : 'You’re offline'}</div></header>
       <div className="content">
         <section className="page-heading"><div><p className="eyebrow">{displayDate(activeDay, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p><h1>{heading}</h1><p>{description}</p></div><button className="primary" disabled={loading || busy} onClick={() => openEditor()}><Plus size={19} />New habit</button></section>
         {error && <div className="message error" role="alert">{error}<button aria-label="Dismiss error" onClick={() => setError('')}><X size={18} /></button></div>}
@@ -273,11 +272,7 @@ export default function App() {
             </div></article>;
           })}</div></section>}
         <section className="reminder-banner"><span className="bell-art"><Bell size={25} /></span><div><h3>A gentle nudge, when you need it.</h3><p>Set a time on each habit. Reminders run only while Daymark is open.</p>{permission === 'denied' && <small>Notifications blocked: allow this site in browser settings.</small>}{permission === 'unsupported' && <small>Notifications aren’t supported here. On iOS, installation may be required.</small>}</div><button className="secondary" onClick={() => void toggleReminders()} disabled={permission === 'unsupported' && !remindersEnabled}>{remindersEnabled ? 'Turn off reminders' : 'Enable reminders'}<ArrowRight size={16} /></button></section>
-        {installationChecked && !appInstalled && <section className="qr-card" aria-labelledby="qr-heading">
-          <QRCodeSVG value={siteUrl} size={132} level="M" marginSize={4} title="Scan to open Daymark on GitHub Pages" />
-          <div><h3 id="qr-heading">Take your next step on your phone.</h3><p>Scan to open Daymark, then install it from your browser.</p><a href={siteUrl}>anuraj.github.io/habit-tracker/</a><small>This opens the app; your habits stay on the device where you saved them.</small></div>
-        </section>}
-        <footer><span><Leaf size={14} />Built for a little more you.</span><span>Private by design. Saved on your device.</span></footer>
+        <footer><span><Leaf size={14} />Built for a little more you.</span><span>Private by design. Saved on your device.</span>{installationChecked && !appInstalled && <button className="secondary footer-install" onClick={() => void installApp()}><ArrowDownToLine size={14} />Install Daymark</button>}</footer>
       </div>
     </main>
     <dialog ref={dialog} aria-labelledby="habit-editor-title" onCancel={event => { if (busy) event.preventDefault(); }} onClose={() => setEditing(null)} onClick={event => { if (event.target === dialog.current && !busy) dialog.current.close(); }}>
