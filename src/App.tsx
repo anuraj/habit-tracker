@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Archive, ArrowDownToLine, ArrowRight, BarChart3, Bell, CheckCheck, ChevronRight, Flame, Leaf, Moon, Pause, Play, Plus, Sprout, Sun, Target, Trophy, Wifi, WifiOff, X } from 'lucide-react';
+import { Archive, ArrowDownToLine, BarChart3, CheckCheck, ChevronRight, Flame, Leaf, Moon, Pause, Play, Plus, Settings as SettingsIcon, Sprout, Sun, Target, Trophy, Wifi, WifiOff, X } from 'lucide-react';
 import { registerSW } from 'virtual:pwa-register';
 import { displayDate, localDate, shiftDate } from './dates';
-import { changeHabitStatus, claimReminder, deleteHabit, loadHabits, saveHabit, toggleCompletion, updateQuantity, type Habit } from './storage';
+import { changeHabitStatus, claimReminder, deleteHabit, loadHabits, replaceHabits, saveHabit, toggleCompletion, updateQuantity, type Habit } from './storage';
 import { reminderDue } from './reminders';
 import { prepareCompletionSound } from './completionSound';
 import { completedOn, habitStreaks, needsCheckIn, ruleOn, scheduleLabel, statusOn, trackedOn, weekStart, type HabitRule } from './habits';
@@ -11,6 +11,7 @@ import HabitEditor from './HabitEditor';
 import Insights from './Insights';
 import useTheme from './useTheme';
 import Walkthrough from './Walkthrough';
+import Settings from './Settings';
 
 type InstallEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> };
 type InstallationNavigator = Navigator & {
@@ -32,7 +33,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [today, setToday] = useState(localDate());
   const [selected, setSelected] = useState(localDate());
-  const [view, setView] = useState<'today' | 'history' | 'insights' | 'manage'>('today');
+  const [view, setView] = useState<'today' | 'history' | 'insights' | 'manage' | 'settings'>('today');
   const [insightWeek, setInsightWeek] = useState(weekStart(localDate()));
   const [manageFilter, setManageFilter] = useState('All');
   const [filter, setFilter] = useState('All habits');
@@ -51,6 +52,7 @@ export default function App() {
   const [editing, setEditing] = useState<Habit | null>(null);
   const [pausing, setPausing] = useState<Habit | null>(null);
   const [remindersEnabled, setRemindersEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(
     'Notification' in window ? Notification.permission : 'unsupported',
   );
@@ -73,6 +75,8 @@ export default function App() {
       setRemindersEnabled(enabled);
       reminders.current = enabled;
     } catch (error) { setError(`Could not read reminder preferences: ${errorMessage(error)}`); }
+    try { setSoundEnabled(localStorage.getItem('daymark-sound') !== 'disabled'); }
+    catch (error) { setError(`Could not read sound preferences: ${errorMessage(error)}`); }
     const updateSW = registerSW({
       onOfflineReady: () => setOfflineReady(true),
       onRegisteredSW: (_url, registration) => { if (registration?.active) setOfflineReady(true); },
@@ -184,10 +188,10 @@ export default function App() {
     finally { setBusy(false); }
   }
   async function checkIn(habit: Habit, day: string) {
-    const sound = prepareCompletionSound();
+    const sound = soundEnabled ? prepareCompletionSound() : null;
     let completed = false;
     const saved = await mutate(async () => { completed = await toggleCompletion(habit.id, day); });
-    sound(saved && completed);
+    sound?.(saved && completed);
     if (saved) setCheckInNotice(completed ? { name: habit.name, id: Date.now() } : null);
   }
   function openEditor(habit?: Habit, suggestion?: typeof suggestions[number]) {
@@ -217,6 +221,17 @@ export default function App() {
       } else setNotice(result === 'denied' ? 'Notifications are blocked. Change this site’s notification permission in browser settings to enable them.' : 'Permission was not granted. Reminders remain off.');
     } catch (error) { setError(`Could not enable reminders: ${errorMessage(error)}`); }
   }
+  function toggleSound() {
+    try {
+      localStorage.setItem('daymark-sound', soundEnabled ? 'disabled' : 'enabled');
+      setSoundEnabled(!soundEnabled);
+    } catch (error) { setError(`Could not save sound preferences: ${errorMessage(error)}`); }
+  }
+  async function restoreBackup(habits: Habit[]) {
+    const saved = await mutate(() => replaceHabits(habits), 'Backup restored. Your habits have been replaced.');
+    if (saved) { setCheckInNotice(null); setFilter('All habits'); setManageFilter('All'); }
+    return saved;
+  }
   async function installApp() {
     if (!install) { setNotice('Install from your browser menu. On iPhone or iPad, open in Safari and choose Share → Add to Home Screen. Installation needs a supported browser and HTTPS.'); return; }
     try { await install.prompt(); await install.userChoice; setInstall(null); }
@@ -234,8 +249,8 @@ export default function App() {
   const recent = Array.from({ length: 35 }, (_, index) => shiftDate(today, index - 34));
   const visible = eligible.filter(habit => filter === 'All habits' || (filter === 'To do' ? needsCheckIn(habit, activeDay) : completedOn(habit, activeDay)));
   const managed = habits.filter(habit => manageFilter === 'All' || statusOn(habit, today) === manageFilter.toLowerCase());
-  const heading = view === 'today' ? 'Good habits. Great days.' : view === 'history' ? 'Look how far you’ve come.' : view === 'insights' ? 'Find your rhythm.' : 'Make room for what matters.';
-  const description = view === 'today' ? 'A fresh chance to show up for yourself. One small step at a time.' : view === 'history' ? 'Every check-in tells a story. Revisit a day to update your progress.' : view === 'insights' ? 'See your consistency, celebrate your strengths, and notice your patterns.' : 'Pause, archive, or bring back a habit. Your history stays with you.';
+  const heading = view === 'today' ? 'Good habits. Great days.' : view === 'history' ? 'Look how far you’ve come.' : view === 'insights' ? 'Find your rhythm.' : view === 'settings' ? 'Your space. Your settings.' : 'Make room for what matters.';
+  const description = view === 'today' ? 'A fresh chance to show up for yourself. One small step at a time.' : view === 'history' ? 'Every check-in tells a story. Revisit a day to update your progress.' : view === 'insights' ? 'See your consistency, celebrate your strengths, and notice your patterns.' : view === 'settings' ? 'Keep your progress safe and choose how Daymark notifies you.' : 'Pause, archive, or bring back a habit. Your history stays with you.';
 
   return <div className="app-shell">
     <aside className="sidebar">
@@ -246,6 +261,7 @@ export default function App() {
         <button aria-pressed={view === 'history'} className={view === 'history' ? 'nav-item active' : 'nav-item'} onClick={() => { setView('history'); setSelected(today); setFilter('All habits'); }}><div className="history-icon" aria-hidden="true">▦</div>Your history</button>
         <button aria-pressed={view === 'insights'} className={view === 'insights' ? 'nav-item active' : 'nav-item'} onClick={() => { setView('insights'); setInsightWeek(weekStart(today)); }}><BarChart3 size={20} />Insights</button>
         <button aria-pressed={view === 'manage'} className={view === 'manage' ? 'nav-item active' : 'nav-item'} onClick={() => setView('manage')}><Archive size={20} />Manage habits</button>
+        <button aria-pressed={view === 'settings'} className={view === 'settings' ? 'nav-item active' : 'nav-item'} onClick={() => setView('settings')}><SettingsIcon size={20} />Settings</button>
       </nav>
       <div className="sidebar-note"><Sprout size={32} /><h3>Progress, not perfection.</h3><p>Every small step is a vote for the person you want to become.</p><span>Keep showing up.</span></div>
       <div className="sidebar-bottom">
@@ -288,7 +304,7 @@ export default function App() {
               {status !== 'archived' && <button className="secondary" disabled={busy} aria-label={`Archive ${habit.name}`} onClick={() => void mutate(() => changeHabitStatus(habit.id, 'archived', today), 'Habit archived. Its history is safe.')}><Archive size={14} />Archive</button>}
             </div></article>;
           })}</div></section>}
-        <section className="reminder-banner"><span className="bell-art"><Bell size={25} /></span><div><h3>A gentle nudge, when you need it.</h3><p>Set a time on each habit. Reminders run only while Daymark is open.</p>{permission === 'denied' && <small>Notifications blocked: allow this site in browser settings.</small>}{permission === 'unsupported' && <small>Notifications aren’t supported here. On iOS, installation may be required.</small>}</div><button className="secondary" onClick={() => void toggleReminders()} disabled={permission === 'unsupported' && !remindersEnabled}>{remindersEnabled ? 'Turn off reminders' : 'Enable reminders'}<ArrowRight size={16} /></button></section>
+        {view === 'settings' && <Settings busy={busy || loading} remindersEnabled={remindersEnabled} soundEnabled={soundEnabled} permission={permission} onReminders={() => void toggleReminders()} onSound={toggleSound} onRestore={restoreBackup} onError={setError} onNotice={setNotice} />}
         <footer><p className="footer-credits">Built with <a href="https://github.com/features/copilot" target="_blank" rel="noreferrer">GitHub Copilot</a> · Hosted with <span className="footer-heart" role="img" aria-label="love">❤</span> on <a href="https://pages.github.com/" target="_blank" rel="noreferrer">GitHub Pages</a> · Made in India.</p>{installationChecked && !appInstalled && <button className="secondary footer-install" onClick={() => void installApp()}><ArrowDownToLine size={14} />Install Daymark</button>}</footer>
       </div>
     </main>

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
-import { describe, expect, it } from 'vitest';
-import { changeHabitStatus, claimReminder, deleteHabit, loadHabits, saveHabit, toggleCompletion, updateQuantity, type Habit } from './storage';
+import { describe, expect, it, vi } from 'vitest';
+import { changeHabitStatus, claimReminder, deleteHabit, loadHabits, replaceHabits, saveHabit, toggleCompletion, updateQuantity, type Habit } from './storage';
 import { completedOn, ruleOn, statusOn } from './habits';
 
 const habit: Habit = {
@@ -31,6 +31,36 @@ describe('persistent local habits', () => {
   });
   it('reports a missing habit instead of pretending to save a check-in', async () => {
     await expect(toggleCompletion('deleted-habit', '2026-12-30')).rejects.toThrow('no longer exists');
+  });
+  it('replaces rather than merges habits and can restore an empty backup', async () => {
+    await saveHabit(habit);
+    const restored: Habit = {
+      ...habit, id: 'restored', completions: ['2026-12-29'],
+      amounts: { '2026-12-30': 2.5 },
+      rules: [{ from: habit.created, schedule: { type: 'daily' }, goal: { type: 'quantity', target: 3, unit: 'pages' } }],
+      breaks: [{ from: '2026-12-30', type: 'archived' }],
+    };
+    await replaceHabits([restored]);
+    expect(await loadHabits()).toEqual([restored]);
+    await claimReminder('restored:2026-12-30');
+    await replaceHabits([]);
+    expect(await loadHabits()).toEqual([]);
+    expect(await claimReminder('restored:2026-12-30')).toBe(false);
+  });
+  it('keeps existing habits when validation or a replacement write fails', async () => {
+    await saveHabit(habit);
+    expect(() => replaceHabits([{ ...habit, completions: ['invalid'] }])).toThrow();
+    expect(await loadHabits()).toEqual([habit]);
+    const originalPut = IDBObjectStore.prototype.put;
+    let writes = 0;
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, key) {
+      if (++writes === 2) throw new Error('Write failed');
+      return originalPut.call(this, value, key);
+    });
+    try { await expect(replaceHabits([{ ...habit, id: 'new' }, { ...habit, id: 'another' }])).rejects.toThrow('Write failed'); }
+    finally { put.mockRestore(); }
+    expect(await loadHabits()).toEqual([habit]);
+    await deleteHabit(habit.id);
   });
   it('persists quantities atomically, completes only at target, and keeps amounts during edits', async () => {
     await saveHabit(habit, { from: habit.created, schedule: { type: 'daily' }, goal: { type: 'quantity', target: 3, unit: 'pages' } });

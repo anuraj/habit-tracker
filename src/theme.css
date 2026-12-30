@@ -57,6 +57,19 @@
 }
 .check-in-notice>svg {flex-shrink:0}
 .check-in-notice button {display:grid;place-items:center;padding:2px;background:transparent;color:inherit}
+.settings-panel {display:grid;gap:20px}
+.settings-card {padding:24px;border:1px solid var(--border);border-radius:12px;background:white}
+.settings-card h2 {font-size:19px;margin-bottom:12px}
+.settings-card h3 {font-size:14px;margin-bottom:6px}
+.settings-card p {font-size:12px;color:var(--muted);line-height:1.8;margin:8px 0}
+.settings-actions {display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:18px 0}
+.backup-file {display:grid;gap:8px;font-size:12px;margin:0;max-width:100%}
+.backup-file input {max-width:100%;font-size:12px}
+.restore-confirmation {margin-top:20px;padding:18px;border:1px solid var(--border);border-radius:9px}
+.settings-option {display:flex;align-items:center;gap:16px;padding:18px 0;border-top:1px solid var(--border)}
+.settings-option>svg {flex-shrink:0;color:var(--green)}
+.settings-option>div {flex:1}
+.settings-option>button {flex-shrink:0}
 
 :root[data-theme="dark"] {
   color:#e4eadf;
@@ -126,6 +139,7 @@
 :root[data-theme="dark"] .reminder-banner small {color:#efc598}
 :root[data-theme="dark"] .message {background:#253f2b;border-color:#527141;color:#dbead0}
 :root[data-theme="dark"] .check-in-notice {background:#253f2b;border-color:#527141;color:#dbead0}
+:root[data-theme="dark"] .settings-card {background:#1c2a21}
 :root[data-theme="dark"] .message.error {background:#472b26;border-color:#81513e;color:#ffccae}
 :root[data-theme="dark"] .heatmap button {background:#203024;border-color:#53654a;color:#becaae}
 :root[data-theme="dark"] .heatmap button.partial {background:#43673b;color:#eef4e5}
@@ -144,6 +158,9 @@
 :root[data-theme="dark"] .footer-heart {color:#f1958e}
 
 @media(max-width:700px) {
+  .settings-card {padding:18px}
+  .settings-option {flex-wrap:wrap}
+  .settings-option>div {flex-basis:calc(100% - 40px)}
   .topbar>span {display:none}
   .topbar-actions {width:100%;justify-content:space-between;gap:12px}
   .theme-control {padding:5px 8px}

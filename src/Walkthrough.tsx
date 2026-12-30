@@ -30,7 +30,7 @@ const steps = [
     title: 'Make it your own',
     Icon: Wifi,
     description: 'After your first online visit, Daymark works offline once the top bar says Offline ready. Install it from the sidebar or footer when offered. Appearance follows your system by default; use the sun or moon button in the top bar to switch between light and dark.',
-    tip: 'Reminders are opt-in and run only while the app is open. Your habits stay on this device; there is no automatic device sync.',
+    tip: 'Use Settings to export or restore a backup, enable reminders, and turn check-in sounds on or off. Reminders run only while the app is open. Your habits stay on this device; there is no automatic device sync.',
   },
 ];
 const preferenceKey = 'daymark-walkthrough';
