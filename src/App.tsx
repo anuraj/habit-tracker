@@ -314,7 +314,7 @@ export default function App() {
     <button className="new-habit-fab" aria-label="New habit" title="New habit" disabled={loading || busy} onClick={() => openEditor()}><Plus size={26} /></button>
     <dialog ref={dialog} aria-labelledby="habit-editor-title" onCancel={event => { if (busy) event.preventDefault(); }} onClose={() => setEditing(null)} onClick={event => { if (event.target === dialog.current && !busy) dialog.current.close(); }}>
       {editing && <HabitEditor key={editing.id} habit={editing} today={today} existing={habits.some(habit => habit.id === editing.id)} busy={busy} error={error} onSave={submitHabit} onClose={() => dialog.current?.close()} onDelete={() => {
-          if (confirm(`Delete "${editing.name}" and all its check-ins? This cannot be undone.`)) void mutate(() => deleteHabit(editing.id), 'Habit deleted.').then(saved => { if (saved) dialog.current?.close(); });
+          void mutate(() => deleteHabit(editing.id), 'Habit deleted.').then(saved => { if (saved) dialog.current?.close(); });
         }} />}
     </dialog>
     <dialog ref={pauseDialog} aria-labelledby="pause-title" onCancel={event => { if (busy) event.preventDefault(); }} onClose={() => setPausing(null)}>
