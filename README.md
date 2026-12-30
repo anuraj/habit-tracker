@@ -15,6 +15,8 @@ and IndexedDB. No accounts, backend, analytics, or external runtime requests.
 - Weekly insights with consistency scores, four-week trends, most active day,
   strongest habit, and per-habit goal breakdowns.
 - Check in today, undo check-ins, or revisit past dates in history.
+- Successful check-ins show a brief in-app confirmation and play a short sound
+  when the browser permits audio. Undoing a check-in does not play a sound.
 - Current and personal-best streaks computed from local calendar dates. A streak
   ending yesterday stays active until today is missed. Month/year boundaries,
   leap days, and daylight-saving changes do not use elapsed 24-hour arithmetic.

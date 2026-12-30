@@ -42,6 +42,28 @@
   transform:translateY(-2px);
 }
 .content {padding-bottom:calc(105px + env(safe-area-inset-bottom))}
+.check-in-notice-region {
+  position:fixed;
+  z-index:21;
+  top:calc(18px + env(safe-area-inset-top));
+  right:calc(18px + env(safe-area-inset-right));
+  max-width:calc(100vw - 36px);
+}
+.check-in-notice {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:12px 14px;
+  border:1px solid #d7e2c9;
+  border-radius:10px;
+  background:#e9f0df;
+  color:#245c45;
+  box-shadow:0 4px 18px #123d3426;
+  font-size:13px;
+  overflow-wrap:anywhere;
+}
+.check-in-notice>svg {flex-shrink:0}
+.check-in-notice button {display:grid;place-items:center;padding:2px;background:transparent;color:inherit}
 
 :root[data-theme="dark"] {
   color:#e4eadf;
@@ -110,6 +132,7 @@
 :root[data-theme="dark"] .bell-art {background:#3a5132;color:#d8e8bc}
 :root[data-theme="dark"] .reminder-banner small {color:#efc598}
 :root[data-theme="dark"] .message {background:#253f2b;border-color:#527141;color:#dbead0}
+:root[data-theme="dark"] .check-in-notice {background:#253f2b;border-color:#527141;color:#dbead0}
 :root[data-theme="dark"] .message.error {background:#472b26;border-color:#81513e;color:#ffccae}
 :root[data-theme="dark"] .heatmap button {background:#203024;border-color:#53654a;color:#becaae}
 :root[data-theme="dark"] .heatmap button.partial {background:#43673b;color:#eef4e5}

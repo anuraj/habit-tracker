@@ -90,13 +90,14 @@ export function deleteHabit(id: string): Promise<void> {
   return transaction('habits', 'readwrite', (store, set) => { store.delete(id); set(undefined); });
 }
 
-export function toggleCompletion(id: string, day: string): Promise<void> {
+export function toggleCompletion(id: string, day: string): Promise<boolean> {
   return updateHabit(id, (habit, fail) => {
-    if (!canChangeDay(habit, day)) { fail(new Error('This day is not active or scheduled for this habit.')); return; }
+    if (!canChangeDay(habit, day)) { fail(new Error('This day is not active or scheduled for this habit.')); return false; }
     const done = completedOn(habit, day);
     const goal = ruleOn(habit, day).goal;
     if (goal.type === 'quantity') habit.amounts = { ...habit.amounts, [day]: done ? 0 : goal.target };
     habit.completions = done ? habit.completions.filter(value => value !== day) : [...new Set([...habit.completions, day])].sort();
+    return !done;
   });
 }
 
@@ -104,7 +105,7 @@ function canChangeDay(habit: Habit, day: string): boolean {
   return day >= habit.created && day <= localDate() && (scheduledOn(habit, day) || completedOn(habit, day) || amountOn(habit, day) > 0);
 }
 
-function updateHabit(id: string, change: (habit: Habit, fail: (error: Error) => void) => void): Promise<void> {
+function updateHabit<T>(id: string, change: (habit: Habit, fail: (error: Error) => void) => T): Promise<T> {
   return transaction('habits', 'readwrite', (store, set, fail) => {
     const request = store.get(id);
     request.onsuccess = () => {
@@ -114,10 +115,10 @@ function updateHabit(id: string, change: (habit: Habit, fail: (error: Error) => 
         return;
       }
       let failed = false;
-      change(habit, error => { failed = true; fail(error); });
+      const result = change(habit, error => { failed = true; fail(error); });
       if (failed) return;
       store.put(habit);
-      set(undefined);
+      set(result);
     };
   });
 }

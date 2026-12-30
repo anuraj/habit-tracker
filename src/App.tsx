@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { displayDate, localDate, shiftDate } from './dates';
 import { changeHabitStatus, claimReminder, deleteHabit, loadHabits, saveHabit, toggleCompletion, updateQuantity, type Habit } from './storage';
 import { reminderDue } from './reminders';
+import { prepareCompletionSound } from './completionSound';
 import { completedOn, habitStreaks, needsCheckIn, ruleOn, scheduleLabel, statusOn, trackedOn, weekStart, type HabitRule } from './habits';
 import HabitCard from './HabitCard';
 import HabitEditor from './HabitEditor';
@@ -38,6 +39,7 @@ export default function App() {
   const [error, setError] = useState('');
   const theme = useTheme(setError);
   const [notice, setNotice] = useState('');
+  const [checkInNotice, setCheckInNotice] = useState<{ name: string; id: number } | null>(null);
   const [online, setOnline] = useState(navigator.onLine);
   const [offlineReady, setOfflineReady] = useState(false);
   const [update, setUpdate] = useState<(() => Promise<void>) | null>(null);
@@ -59,6 +61,11 @@ export default function App() {
   const activeDay = view === 'history' ? selected : today;
 
   async function refresh() { setHabits(await loadHabits()); }
+  useEffect(() => {
+    if (!checkInNotice) return;
+    const timer = window.setTimeout(() => setCheckInNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [checkInNotice]);
   useEffect(() => {
     refresh().catch(error => setError(`Could not read your habits: ${errorMessage(error)}`)).finally(() => setLoading(false));
     try {
@@ -176,6 +183,13 @@ export default function App() {
     catch (error) { setError(`Could not save your change: ${errorMessage(error)}`); return false; }
     finally { setBusy(false); }
   }
+  async function checkIn(habit: Habit, day: string) {
+    const sound = prepareCompletionSound();
+    let completed = false;
+    const saved = await mutate(async () => { completed = await toggleCompletion(habit.id, day); });
+    sound(saved && completed);
+    if (saved) setCheckInNotice(completed ? { name: habit.name, id: Date.now() } : null);
+  }
   function openEditor(habit?: Habit, suggestion?: typeof suggestions[number]) {
     setEditing(habit ?? {
       id: crypto.randomUUID(), name: suggestion?.name ?? '', description: suggestion?.description ?? '',
@@ -262,7 +276,7 @@ export default function App() {
         <section className="habits-section">
           <div className="section-title"><h2>{view === 'today' ? 'Your daily habits' : `Habits for ${displayDate(selected, { month: 'short', day: 'numeric' })}`}<span className="pill">{eligible.length}</span></h2><span className="section-hint">Small actions. Lasting change.</span></div>
           <div className="habit-toolbar"><div className="tabs" aria-label="Filter habits">{['All habits', 'To do', 'Completed'].map(value => <button key={value} aria-pressed={filter === value} className={filter === value ? 'selected' : ''} onClick={() => setFilter(value)}>{value}</button>)}</div><span className="week-caption">LAST 7 DAYS <ChevronRight size={14} /></span></div>
-          {loading ? <div className="empty-state" role="status">Opening your growth space…</div> : visible.length === 0 ? <div className="empty-state"><span className="empty-icon"><Sprout size={34} /></span><h3>{habits.length === 0 ? 'Your next chapter starts small.' : filter === 'To do' && eligible.length > 0 ? 'A little celebration is in order.' : 'A clean slate.'}</h3><p>{habits.length === 0 ? 'Add your first habit and turn a little intention into a daily ritual.' : 'No scheduled habits in this view. Paused and archived habits are in Manage habits.'}</p>{habits.length === 0 && <button className="primary" disabled={busy} onClick={() => openEditor()}><Plus size={17} />Create your first habit</button>}</div> : <div className="habit-list">{visible.map(habit => <HabitCard key={habit.id} habit={habit} day={activeDay} today={today} week={week} busy={busy} onEdit={openEditor} onToggle={(id, day) => void mutate(() => toggleCompletion(id, day), 'Check-in saved.')} onQuantity={(id, day, value, relative) => void mutate(() => updateQuantity(id, day, value, relative), 'Amount saved.')} />)}</div>}
+          {loading ? <div className="empty-state" role="status">Opening your growth space…</div> : visible.length === 0 ? <div className="empty-state"><span className="empty-icon"><Sprout size={34} /></span><h3>{habits.length === 0 ? 'Your next chapter starts small.' : filter === 'To do' && eligible.length > 0 ? 'A little celebration is in order.' : 'A clean slate.'}</h3><p>{habits.length === 0 ? 'Add your first habit and turn a little intention into a daily ritual.' : 'No scheduled habits in this view. Paused and archived habits are in Manage habits.'}</p>{habits.length === 0 && <button className="primary" disabled={busy} onClick={() => openEditor()}><Plus size={17} />Create your first habit</button>}</div> : <div className="habit-list">{visible.map(habit => <HabitCard key={habit.id} habit={habit} day={activeDay} today={today} week={week} busy={busy} onEdit={openEditor} onToggle={(_id, day) => void checkIn(habit, day)} onQuantity={(id, day, value, relative) => void mutate(() => updateQuantity(id, day, value, relative), 'Amount saved.')} />)}</div>}
         </section>
         {habits.length === 0 && !loading && <section className="suggestions"><div className="section-title"><h2>A little inspiration</h2><span>Make it your own</span></div><div className="suggestion-grid">{suggestions.map(suggestion => <button key={suggestion.name} disabled={busy} onClick={() => openEditor(undefined, suggestion)}><span className={`habit-symbol ${suggestion.color}`}><Leaf size={20} /></span><div><strong>{suggestion.name}</strong><small>{suggestion.category}</small></div><Plus size={17} /></button>)}</div></section>}</>}
         {view === 'insights' && <Insights habits={habits} today={today} start={insightWeek} onWeek={setInsightWeek} />}
@@ -281,6 +295,9 @@ export default function App() {
         <footer><p className="footer-credits">Built with <a href="https://github.com/features/copilot" target="_blank" rel="noreferrer">GitHub Copilot</a> · Hosted with <span className="footer-heart" role="img" aria-label="love">❤</span> on <a href="https://pages.github.com/" target="_blank" rel="noreferrer">GitHub Pages</a> · Made in India.</p>{installationChecked && !appInstalled && <button className="secondary footer-install" onClick={() => void installApp()}><ArrowDownToLine size={14} />Install Daymark</button>}</footer>
       </div>
     </main>
+    <div className="check-in-notice-region" role="status" aria-live="polite">
+      {checkInNotice && <div className="check-in-notice" key={checkInNotice.id}><CheckCheck size={18} aria-hidden="true" /><span>{checkInNotice.name} checked in. Nice work!</span><button aria-label="Dismiss check-in notification" onClick={() => setCheckInNotice(null)}><X size={16} /></button></div>}
+    </div>
     <button className="new-habit-fab" aria-label="New habit" title="New habit" disabled={loading || busy} onClick={() => openEditor()}><Plus size={26} /></button>
     <dialog ref={dialog} aria-labelledby="habit-editor-title" onCancel={event => { if (busy) event.preventDefault(); }} onClose={() => setEditing(null)} onClick={event => { if (event.target === dialog.current && !busy) dialog.current.close(); }}>
       {editing && <HabitEditor key={editing.id} habit={editing} today={today} existing={habits.some(habit => habit.id === editing.id)} busy={busy} error={error} onSave={submitHabit} onClose={() => dialog.current?.close()} onDelete={() => {
