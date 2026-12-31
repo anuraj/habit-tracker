@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Archive, ArrowDownToLine, BarChart3, CheckCheck, ChevronRight, Flame, Leaf, Moon, Pause, Play, Plus, Settings as SettingsIcon, Sprout, Sun, Target, Trophy, Wifi, WifiOff, X } from 'lucide-react';
 import { registerSW } from 'virtual:pwa-register';
 import { displayDate, localDate, shiftDate } from './dates';
-import { changeHabitStatus, claimReminder, deleteHabit, loadHabits, replaceHabits, saveHabit, toggleCompletion, updateQuantity, type Habit } from './storage';
+import { changeHabitStatus, claimReminder, completeReminder, deleteHabit, loadHabits, replaceHabits, saveHabit, toggleCompletion, updateQuantity, type Habit } from './storage';
 import { reminderDue } from './reminders';
+import { clearReminderUrl, parseReminderUrl, type ReminderAction } from './notificationNavigation';
 import { prepareCompletionSound } from './completionSound';
 import { completedOn, habitStreaks, needsCheckIn, ruleOn, scheduleLabel, statusOn, trackedOn, weekStart, type HabitRule } from './habits';
 import HabitCard from './HabitCard';
@@ -41,6 +42,7 @@ export default function App() {
   const theme = useTheme(setError);
   const [notice, setNotice] = useState('');
   const [checkInNotice, setCheckInNotice] = useState<{ name: string; id: number } | null>(null);
+  const [reminderTarget, setReminderTarget] = useState<{ id: string; day: string } | null>(null);
   const [online, setOnline] = useState(navigator.onLine);
   const [offlineReady, setOfflineReady] = useState(false);
   const [update, setUpdate] = useState<(() => Promise<void>) | null>(null);
@@ -63,6 +65,55 @@ export default function App() {
   const activeDay = view === 'history' ? selected : today;
 
   async function refresh() { setHabits(await loadHabits()); }
+  useEffect(() => {
+    if (!reminderTarget || loading || (view === 'history' ? selected : today) !== reminderTarget.day || (view !== 'today' && view !== 'history')) return;
+    const card = Array.from(document.querySelectorAll<HTMLElement>('[data-habit-id]')).find(element => element.dataset.habitId === reminderTarget.id);
+    if (card) { card.scrollIntoView({ block: 'center' }); card.focus({ preventScroll: true }); }
+    setReminderTarget(null);
+  }, [reminderTarget, habits, loading, view, selected, today]);
+  useEffect(() => {
+    const base = new URL(import.meta.env.BASE_URL, window.location.origin).href;
+    async function handleReminder(request: ReminderAction) {
+      try {
+        setError('');
+        const now = localDate();
+        if (request.day > now) throw new Error('This reminder is for a future date.');
+        let result: 'completed' | 'already-completed' | undefined;
+        if (request.action === 'check-in') result = await completeReminder(request.habitId, request.day);
+        const latest = await loadHabits();
+        const habit = latest.find(entry => entry.id === request.habitId);
+        if (!habit) throw new Error('This habit no longer exists.');
+        setHabits(latest);
+        setToday(now);
+        setSelected(request.day);
+        setView(request.day === now && statusOn(habit, now) === 'active' ? 'today' : 'history');
+        setFilter('All habits');
+        setReminderTarget({ id: habit.id, day: request.day });
+        setNotice(result === 'completed' ? `${habit.name} checked in.` : result === 'already-completed' ? `${habit.name} was already checked in.` : `Reminder: ${habit.name}.`);
+      } catch (error) {
+        setError(`Could not open this reminder: ${errorMessage(error)}`);
+      }
+    }
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type !== 'daymark-notification' || typeof event.data.url !== 'string') return;
+      const request = parseReminderUrl(event.data.url, base);
+      event.ports[0]?.postMessage('received');
+      if (request) void handleReminder(request);
+    };
+    const onLocalReminder = (event: Event) => {
+      if (!(event instanceof CustomEvent) || typeof event.detail !== 'string') return;
+      const request = parseReminderUrl(event.detail, base);
+      if (request) void handleReminder(request);
+    };
+    navigator.serviceWorker?.addEventListener('message', onMessage);
+    window.addEventListener('daymark-notification', onLocalReminder);
+    const request = parseReminderUrl(window.location.href, base);
+    if (request) { clearReminderUrl(); void handleReminder(request); }
+    return () => {
+      navigator.serviceWorker?.removeEventListener('message', onMessage);
+      window.removeEventListener('daymark-notification', onLocalReminder);
+    };
+  }, []);
   useEffect(() => {
     if (!checkInNotice) return;
     const timer = window.setTimeout(() => setCheckInNotice(null), 4000);
@@ -162,14 +213,27 @@ export default function App() {
         for (const habit of latest.filter(habit => reminderDue(habit, now))) {
           if (!reminders.current) break;
           if (await claimReminder(`${habit.id}:${localDate(now)}`)) {
-            const options: NotificationOptions = {
+            const options: NotificationOptions & { actions: { action: string; title: string }[] } = {
               body: 'A small step counts. Your habit is ready when you are.',
               icon: `${import.meta.env.BASE_URL}icon-192.png`,
               tag: `${habit.id}:${localDate(now)}`,
+              data: { habitId: habit.id, day: localDate(now) },
+              actions: [{ action: 'check-in', title: 'Check in' }, { action: 'dismiss', title: 'Dismiss' }],
             };
             const registration = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL) : undefined;
             if (registration) await registration.showNotification(habit.name, options);
-            else new Notification(habit.name, options);
+            else {
+              const notification = new Notification(habit.name, options);
+              notification.onclick = () => {
+                window.focus();
+                const url = new URL(import.meta.env.BASE_URL, window.location.origin);
+                url.searchParams.set('reminderHabit', habit.id);
+                url.searchParams.set('reminderDay', localDate(now));
+                url.searchParams.set('reminderAction', 'open');
+                window.dispatchEvent(new CustomEvent('daymark-notification', { detail: url.href }));
+                notification.close();
+              };
+            }
           }
         }
       } catch (error) { setError(`Could not send a reminder: ${errorMessage(error)}`); }

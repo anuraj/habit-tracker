@@ -115,6 +115,24 @@ export function toggleCompletion(id: string, day: string): Promise<boolean> {
   });
 }
 
+export function completeReminder(id: string, day: string): Promise<'completed' | 'already-completed'> {
+  return updateHabit(id, (habit, fail) => {
+    if (day !== localDate()) {
+      fail(new Error('This reminder is no longer for today. Open history to update an earlier check-in.'));
+      return 'already-completed';
+    }
+    if (completedOn(habit, day)) return 'already-completed';
+    if (!scheduledOn(habit, day)) {
+      fail(new Error('This habit is no longer active or scheduled for today.'));
+      return 'already-completed';
+    }
+    const goal = ruleOn(habit, day).goal;
+    if (goal.type === 'quantity') habit.amounts = { ...habit.amounts, [day]: goal.target };
+    habit.completions = [...new Set([...habit.completions, day])].sort();
+    return 'completed';
+  });
+}
+
 function canChangeDay(habit: Habit, day: string): boolean {
   return day >= habit.created && day <= localDate() && (scheduledOn(habit, day) || completedOn(habit, day) || amountOn(habit, day) > 0);
 }
