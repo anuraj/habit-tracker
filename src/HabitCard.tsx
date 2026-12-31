@@ -33,7 +33,7 @@ export default function HabitCard({ habit, day, today, week, busy, onToggle, onQ
   const streak = habitStreaks(habit, today);
   const weekly = rule.schedule.type === 'weekly' ? weeklyQuota(habit, day) : null;
   const canChange = day <= today && (scheduledOn(habit, day) || done || amountOn(habit, day) > 0);
-  return <article className={`habit-card ${done ? 'is-complete' : ''}`}>
+  return <article className={`habit-card ${done ? 'is-complete' : ''}`} data-habit-id={habit.id} tabIndex={-1}>
     <button className={`check-button ${done ? 'checked' : ''}`} aria-label={`${done ? 'Undo' : 'Complete'} ${habit.name} for ${day}`} aria-pressed={done} disabled={busy || !canChange} onClick={() => onToggle(habit.id, day)}><Check size={20} /></button>
     <span className={`habit-symbol ${habit.color}`}>{habit.category === 'Movement' ? <Flame size={23} /> : habit.category === 'Mindfulness' ? <Flower2 size={23} /> : <Leaf size={23} />}</span>
     <div className="habit-info"><h3>{habit.name}</h3><p>{habit.description || 'One small step, every day.'}</p><div className="habit-meta"><span className={`category ${habit.color}`}>{habit.category}</span><span className={streak.current ? 'streak has-streak' : 'streak'}><Flame size={13} />{streak.current} {streak.unit} streak</span>{habit.reminder && <span className="reminder-time"><Bell size={12} />{habit.reminder}</span>}</div>

@@ -30,6 +30,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        importScripts: ['/habit-tracker/notification-worker.js'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

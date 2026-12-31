@@ -165,6 +165,14 @@ across tabs and reloads. Changing its time does not resend that day's reminder.
 If the operating system suppresses delivery or a notification fails, the attempt
 is not retried that day to avoid duplicates.
 
+Tap a reminder to open the corresponding habit and date. Where notification
+actions are supported, **Dismiss** closes it and **Check in** opens Daymark and
+marks the habit complete for today. Quantity goals are filled to their target,
+just like the habit's check button. Already-completed habits stay complete;
+expired reminders and habits that are no longer active or scheduled are not
+checked in. Action buttons may be unavailable on some browsers or operating
+systems; tapping the reminder still opens the app.
+
 **There is no push server, background scheduling, or reliable delivery after
 closing the app.** Browsers can suspend or throttle hidden tabs and mobile apps;
 even open-app reminders are best-effort. A service worker displays notifications

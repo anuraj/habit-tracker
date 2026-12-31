@@ -1,13 +1,30 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
-import { changeHabitStatus, claimReminder, deleteHabit, loadHabits, replaceHabits, saveHabit, toggleCompletion, updateQuantity, type Habit } from './storage';
+import { changeHabitStatus, claimReminder, completeReminder, deleteHabit, loadHabits, replaceHabits, saveHabit, toggleCompletion, updateQuantity, type Habit } from './storage';
 import { completedOn, ruleOn, statusOn } from './habits';
+import { localDate, shiftDate } from './dates';
 
 const habit: Habit = {
   id: 'read', name: 'Read', description: '', category: 'Learning', color: 'sage',
   created: '2026-12-29', reminder: '09:00', completions: [],
 };
 describe('persistent local habits', () => {
+  it('completes reminder actions idempotently and rejects expired or inactive habits', async () => {
+    const today = localDate();
+    const target: Habit = { ...habit, id: 'reminder-action', created: shiftDate(today, -2) };
+    await saveHabit(target, { from: target.created, schedule: { type: 'daily' }, goal: { type: 'quantity', target: 3, unit: 'pages' } });
+    await updateQuantity(target.id, today, 1);
+    expect(await Promise.all([completeReminder(target.id, today), completeReminder(target.id, today)])).toEqual(['completed', 'already-completed']);
+    const saved = (await loadHabits()).find(entry => entry.id === target.id)!;
+    expect(saved.amounts?.[today]).toBe(3);
+    expect(completedOn(saved, today)).toBe(true);
+    await expect(completeReminder(target.id, shiftDate(today, -1))).rejects.toThrow('no longer for today');
+    await toggleCompletion(target.id, today);
+    await changeHabitStatus(target.id, 'paused', today);
+    await expect(completeReminder(target.id, today)).rejects.toThrow('no longer active');
+    await deleteHabit(target.id);
+    await expect(completeReminder(target.id, today)).rejects.toThrow('no longer exists');
+  });
   it('creates, checks in, edits without losing check-ins, undoes, and deletes', async () => {
     await saveHabit(habit);
     expect(await toggleCompletion(habit.id, '2026-12-30')).toBe(true);
